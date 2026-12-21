@@ -1,0 +1,102 @@
+/**
+ * Registry of all Science Portals on the Astro Mothership.
+ * New portals plug in cleanly by adding their loader module and setting unlocked: true.
+ */
+import { mountGravityHopper } from '../portals/gravity-hopper/index.js';
+import { PLANETS } from '../portals/gravity-hopper/planets.js';
+
+export const PORTALS = [
+  {
+    id: 'gravity-hopper',
+    number: 1,
+    title: 'Astro Gravity Hopper',
+    topic: 'Space & Physics',
+    icon: '🚀',
+    emblemBg: 'linear-gradient(135deg, #2ea8ff 0%, #0b74e8 100%)',
+    description:
+      'Hop across Earth, Moon, Mars, Jupiter, and Zero-G! Feel real planetary gravity, aim Launch Cannons, rescue stranded Science Bots, and fuel the rocket.',
+    unlocked: true,
+    totalBots: PLANETS.reduce((sum, p) => sum + p.bots.length, 0),
+    mount: mountGravityHopper,
+  },
+  {
+    id: 'spark-circuit',
+    number: 2,
+    title: 'Spark-Bot Circuit Rescue',
+    topic: 'Electricity & Magnets',
+    icon: '⚡',
+    emblemBg: 'linear-gradient(135deg, #ffd44d 0%, #f59e0b 100%)',
+    description:
+      'Wire solar circuits, test conductors vs. insulators, and flip magnetic switches to wake up sleeping ship bots.',
+    unlocked: false,
+    totalBots: 12,
+    mount: null,
+  },
+  {
+    id: 'matter-lab',
+    number: 3,
+    title: "Astro's Matter Lab",
+    topic: 'Chemistry & Matter',
+    icon: '🧪',
+    emblemBg: 'linear-gradient(135deg, #2be3be 0%, #059669 100%)',
+    description:
+      'Use a Freeze Ray and Heat Booster to turn water into ice bridges, floating pools, and steam updrafts!',
+    unlocked: false,
+    totalBots: 12,
+    mount: null,
+  },
+  {
+    id: 'bio-domes',
+    number: 4,
+    title: 'Bio-Bot Animal Suits',
+    topic: 'Biology & Ecosystems',
+    icon: '🦎',
+    emblemBg: 'linear-gradient(135deg, #60d394 0%, #16a34a 100%)',
+    description:
+      'Unlock Frog-Bot springs and Gecko-Bot wall climbs to fix food chains across Rainforest, Ocean, Desert, and Arctic domes.',
+    unlocked: false,
+    totalBots: 12,
+    mount: null,
+  },
+  {
+    id: 'rocket-garage',
+    number: 5,
+    title: 'Rocket Garage & Launch Lab',
+    topic: 'Engineering & Flight',
+    icon: '🛠️',
+    emblemBg: 'linear-gradient(135deg, #ff8566 0%, #e64a2e 100%)',
+    description:
+      'Snap together nose cones, fins, and boosters to test aerodynamics and launch Astro all the way to Saturn.',
+    unlocked: false,
+    totalBots: 12,
+    mount: null,
+  },
+  {
+    id: 'micro-explorer',
+    number: 6,
+    title: 'Micro-Bot Explorer',
+    topic: 'Human Body & Plants',
+    icon: '🔬',
+    emblemBg: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
+    description:
+      'Shrink Astro into a tiny bot-submarine to deliver oxygen bubbles, zap cartoon germs, and power photosynthesis!',
+    unlocked: false,
+    totalBots: 12,
+    mount: null,
+  },
+];
+
+export function getAllCollectibleBots() {
+  const bots = [];
+  for (const planet of PLANETS) {
+    for (const bot of planet.bots) {
+      bots.push({
+        ...bot,
+        planetId: planet.id,
+        planetName: planet.name,
+        portalId: 'gravity-hopper',
+      });
+    }
+  }
+  return bots;
+}

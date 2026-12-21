@@ -1,0 +1,325 @@
+/* Mothership Portal Hub & Rescued Crew Gallery */
+.hub-shell {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Top Mothership Header */
+.hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hub-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hub-logo-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f0ff 100%);
+  box-shadow: var(--shadow-ceramic-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hub-title-wrap h1 {
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  color: var(--text-on-dark);
+  font-weight: 700;
+}
+
+.hub-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-on-dark-muted);
+  font-weight: 700;
+}
+
+.hub-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--text-ink);
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-ceramic-sm);
+}
+
+/* Hero Mothership Deck */
+.hub-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #edf6ff 60%, #dff0ff 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ceramic);
+  padding: 26px 28px;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.hub-hero-copy h2 {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  color: var(--text-ink);
+  margin-bottom: 10px;
+}
+
+.hub-hero-copy p {
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  max-width: 52ch;
+}
+
+.hub-hero-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hub-mascot-stage {
+  position: relative;
+  height: 210px;
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at 50% 42%, #1d5ca8 0%, #0d2b57 100%);
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(10, 36, 76, 0.28) inset;
+}
+
+.hub-mascot-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Portal Grid */
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.section-header h2 {
+  color: var(--text-on-dark);
+  font-size: 1.35rem;
+}
+
+.section-header span {
+  color: var(--text-on-dark-muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.portal-card {
+  background: linear-gradient(180deg, #ffffff 0%, var(--surface-ceramic-soft) 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ceramic);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: transform 0.2s var(--ease-bounce), box-shadow 0.2s ease;
+  position: relative;
+}
+
+.portal-card.unlocked:hover {
+  transform: translateY(-5px);
+}
+
+.portal-card.locked {
+  background: linear-gradient(180deg, rgba(244, 249, 255, 0.9) 0%, rgba(226, 238, 252, 0.85) 100%);
+}
+
+.portal-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.portal-emblem {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.85rem;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(10, 36, 76, 0.16);
+}
+
+.portal-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.portal-topic {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--astro-blue);
+  margin-bottom: 3px;
+}
+
+.portal-card.locked .portal-topic {
+  color: var(--text-muted);
+}
+
+.portal-meta h3 {
+  font-size: 1.2rem;
+  color: var(--text-ink);
+}
+
+.portal-desc {
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.portal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.portal-progress-text {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+
+.portal-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-ceramic-dim);
+  color: var(--text-muted);
+}
+
+/* Rescued Crew Deck Modal */
+.crew-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.crew-bot-card {
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  text-align: center;
+  box-shadow: var(--shadow-ceramic-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.16s var(--ease-bounce);
+}
+
+.crew-bot-card.rescued {
+  cursor: pointer;
+}
+
+.crew-bot-card.rescued:hover {
+  transform: translateY(-3px);
+}
+
+.crew-bot-card.missing {
+  opacity: 0.56;
+  background: var(--surface-ceramic-soft);
+}
+
+.crew-bot-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  background: var(--astro-blue-pale);
+}
+
+.crew-bot-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.crew-bot-world {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.crew-fact-banner {
+  margin-top: 16px;
+  background: var(--astro-blue-pale);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  color: var(--text-ink);
+  font-size: 0.94rem;
+  line-height: 1.48;
+}
+
+.crew-fact-banner strong {
+  color: var(--astro-blue);
+  font-family: var(--font-display);
+}
+
+@media (max-width: 780px) {
+  .hub-hero {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .hub-mascot-stage {
+    height: 175px;
+  }
+}

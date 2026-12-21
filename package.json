@@ -1,0 +1,10 @@
+{
+  "name": "astro-science-galaxy",
+  "version": "1.0.0",
+  "description": "Astro Bot-themed modular science adventure games for kids",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}

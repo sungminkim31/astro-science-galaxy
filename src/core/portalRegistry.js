@@ -4,6 +4,8 @@
  */
 import { mountGravityHopper } from '../portals/gravity-hopper/index.js';
 import { PLANETS } from '../portals/gravity-hopper/planets.js';
+import { mountSparkCircuit } from '../portals/spark-circuit/index.js';
+import { getAllCircuitBots } from '../portals/spark-circuit/rooms.js';
 
 export const PORTALS = [
   {
@@ -27,10 +29,10 @@ export const PORTALS = [
     icon: '⚡',
     emblemBg: 'linear-gradient(135deg, #ffd44d 0%, #f59e0b 100%)',
     description:
-      'Wire solar circuits, test conductors vs. insulators, and flip magnetic switches to wake up sleeping ship bots.',
-    unlocked: false,
-    totalBots: 12,
-    mount: null,
+      'Wire closed circuits, test metal conductors vs. insulators, flip switches on parallel paths, and use N/S magnets to wake up sleeping Science Bots!',
+    unlocked: true,
+    totalBots: getAllCircuitBots().length,
+    mount: mountSparkCircuit,
   },
   {
     id: 'matter-lab',
@@ -98,5 +100,5 @@ export function getAllCollectibleBots() {
       });
     }
   }
-  return bots;
+  return [...bots, ...getAllCircuitBots()];
 }

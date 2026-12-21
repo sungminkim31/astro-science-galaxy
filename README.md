@@ -20,8 +20,15 @@ Explore 5 planetary worlds with real gravity physics, Astro's Laser-Hover Boots,
 4. **Jupiter Clouds (`2.5g`)** — Super-heavy gravity, Turbo Springs & high-power Launch Cannons
 5. **Zero-G Station (`0.0g`)** — Weightless RCS thrusters (Newton's 3rd Law) & straight-line cannons
 
-### Portals 2–6 *(Coming Soon)*
-- ⚡ Spark-Bot Circuit Rescue
+### Portal 2: Spark-Bot Circuit Rescue *(Unlocked)*
+Master 5 interactive Electricity & Magnetism labs with 12 Science Bots:
+1. **Closed Loop Lab** — Rotate wires to complete open vs. closed circuits
+2. **Conductor Lab** — Drop metals vs. rubber/wood/plastic into live circuit sockets
+3. **Parallel Switch Bay** — Flip switches and wire parallel bot branches
+4. **Magnet Push & Pull** — Flip N/S bar magnets to repel & attract sliding iron wire blocks
+5. **Mothership Electro-Core** — Master finale combining conductors, switches, parallel loops, and magnets
+
+### Portals 3–6 *(Coming Soon)*
 - 🧪 Astro's Matter Lab
 - 🦎 Bio-Bot Animal Suits
 - 🛠️ Rocket Garage & Launch Lab

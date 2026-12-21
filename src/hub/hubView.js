@@ -171,8 +171,11 @@ export function mountHubView(container, { onOpenPortal }) {
 
   function render() {
     const currentProgress = loadProgress();
+    const rescuedSet = new Set(currentProgress.rescuedBots);
     const currentRescued = currentProgress.rescuedBots.length;
     const currentStars = getTotalStars(currentProgress);
+    const activePortalCount = PORTALS.filter((p) => p.unlocked).length;
+    const lockedPortalCount = PORTALS.length - activePortalCount;
 
     container.innerHTML = `
       <main class="hub-shell">
@@ -207,15 +210,15 @@ export function mountHubView(container, { onOpenPortal }) {
           <div class="hub-hero-copy">
             <h2>Ready to Explore Science Across the Galaxy?</h2>
             <p>
-              Step into a glowing Science Portal to test real physics, blast out of trajectory cannons,
+              Step into a glowing Science Portal to test real planetary gravity, wire up circuits &amp; magnets,
               and rescue stranded Science Bots across the solar system!
             </p>
             <div class="hub-hero-cta">
               <button id="btn-hero-play" class="btn btn-primary" type="button">
-                🚀 Launch Portal 1: Gravity Hopper
+                🚀 Portal 1: Gravity Hopper
               </button>
-              <button id="btn-hero-crew" class="btn btn-gold" type="button">
-                🤖 View Rescued Crew (${currentRescued})
+              <button id="btn-hero-portal2" class="btn btn-gold" type="button">
+                ⚡ Portal 2: Circuit Rescue
               </button>
             </div>
           </div>
@@ -227,13 +230,14 @@ export function mountHubView(container, { onOpenPortal }) {
         <section aria-label="Science Portals">
           <div class="section-header">
             <h2>Science Portals</h2>
-            <span>1 Active Portal • 5 More Portals Ready to Build</span>
+            <span>${activePortalCount} Active Portals • ${lockedPortalCount} More Portals Ready to Build</span>
           </div>
 
           <div class="portal-grid">
             ${PORTALS.map((portal) => {
-              const isGravity = portal.id === 'gravity-hopper';
-              const botsFound = isGravity ? currentRescued : 0;
+              const botsFound = allBots.filter(
+                (b) => b.portalId === portal.id && rescuedSet.has(b.id)
+              ).length;
               return `
                 <article class="portal-card ${portal.unlocked ? 'unlocked' : 'locked'}">
                   <div class="portal-card-top">
@@ -393,10 +397,9 @@ export function mountHubView(container, { onOpenPortal }) {
       crewModalOpen = true;
       renderCrewModal();
     });
-    container.querySelector('#btn-hero-crew')?.addEventListener('click', () => {
+    container.querySelector('#btn-hero-portal2')?.addEventListener('click', () => {
       sound.playClick();
-      crewModalOpen = true;
-      renderCrewModal();
+      onOpenPortal('spark-circuit');
     });
     container.querySelector('#btn-hub-mute')?.addEventListener('click', () => {
       sound.toggleMute();

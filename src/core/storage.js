@@ -8,6 +8,9 @@ const DEFAULT_STATE = {
   completedPlanets: [],
   unlockedPlanetCount: 1,
   planetStars: {},
+  completedCircuitRooms: [],
+  unlockedCircuitRoomCount: 1,
+  circuitRoomStars: {},
   muted: false,
   showTouchControls: null, // null = auto-detect touch device
 };
@@ -23,6 +26,9 @@ export function loadProgress() {
       rescuedBots: Array.isArray(parsed.rescuedBots) ? parsed.rescuedBots : [],
       completedPlanets: Array.isArray(parsed.completedPlanets) ? parsed.completedPlanets : [],
       planetStars: parsed.planetStars && typeof parsed.planetStars === 'object' ? parsed.planetStars : {},
+      completedCircuitRooms: Array.isArray(parsed.completedCircuitRooms) ? parsed.completedCircuitRooms : [],
+      circuitRoomStars:
+        parsed.circuitRoomStars && typeof parsed.circuitRoomStars === 'object' ? parsed.circuitRoomStars : {},
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -58,8 +64,22 @@ export function recordPlanetCompleted(planetId, planetIndex, starsCollected) {
   return state;
 }
 
+export function recordCircuitRoomCompleted(roomId, roomIndex, starsCollected) {
+  const state = loadProgress();
+  if (!state.completedCircuitRooms.includes(roomId)) {
+    state.completedCircuitRooms.push(roomId);
+  }
+  state.unlockedCircuitRoomCount = Math.max(state.unlockedCircuitRoomCount, roomIndex + 2);
+  const prevStars = state.circuitRoomStars[roomId] || 0;
+  state.circuitRoomStars[roomId] = Math.max(prevStars, starsCollected);
+  saveProgress(state);
+  return state;
+}
+
 export function getTotalStars(state = loadProgress()) {
-  return Object.values(state.planetStars).reduce((sum, n) => sum + Number(n || 0), 0);
+  const p1 = Object.values(state.planetStars || {}).reduce((sum, n) => sum + Number(n || 0), 0);
+  const p2 = Object.values(state.circuitRoomStars || {}).reduce((sum, n) => sum + Number(n || 0), 0);
+  return p1 + p2;
 }
 
 export function setMuted(muted) {

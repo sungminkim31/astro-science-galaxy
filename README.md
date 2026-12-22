@@ -28,9 +28,23 @@ Master 5 interactive Electricity & Magnetism labs with 12 Science Bots:
 4. **Magnet Push & Pull** — Flip N/S bar magnets to repel & attract sliding iron wire blocks
 5. **Mothership Electro-Core** — Master finale combining conductors, switches, parallel loops, and magnets
 
-### Portals 3–6 *(Coming Soon)*
-- 🧪 Astro's Matter Lab
-- 🦎 Bio-Bot Animal Suits
+### Portal 3: Astro's Matter Lab *(Unlocked)*
+Master 5 interactive Chemistry & States of Matter labs with **Molecule Vision** and 12 Science Bots:
+1. **Ice Bridge & Steam Lift** — Freeze (`0°C`) & boil (`100°C`) water with live animated molecules
+2. **Sink or Float Pool** — Icebergs, Dead Sea saltwater density, and hot air balloons
+3. **Melting Point Vaults** — Compare melting points of Ice (`0°C`), Chocolate (`35°C`), and Wax (`60°C`)
+4. **Fizz-Rocket Reaction Lab** — Mix safe Acids + Baking Soda for CO₂ fizz vs. Oil & Water density layers
+5. **Master Matter Core** — States of matter + chemical reactions finale
+
+### Portal 4: Bio-Bot Animal Suits *(Unlocked)*
+Explore 5 living glass Bio-Domes with 8 Animal Bot Suits, Food Chain builders, and 12 Science Bots:
+1. **Rainforest Canopy** — Frog-Bot & Gecko-Bot suits + Jungle Food Chain
+2. **Deep Ocean Reef** — Octo-Bot camouflage & Dolphin-Bot sonar + Marine Food Chain
+3. **Sunny Desert Dunes** — Camel-Bot endurance & Bat-Bot echolocation + Desert Food Chain
+4. **Arctic Ice Tundra** — Polar-Bot blubber & Penguin-Bot belly-slide + Polar Food Chain
+5. **Master Gaia Sanctuary** — Multi-biome finale + 4-step Decomposer Ecosystem Cycle
+
+### Portals 5–6 *(Coming Soon)*
 - 🛠️ Rocket Garage & Launch Lab
 - 🔬 Micro-Bot Explorer
 

@@ -300,18 +300,18 @@ button.stat-chip:hover {
 .crew-filter-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 12px;
   flex-wrap: wrap;
 }
 
 .crew-filter-btn {
-  padding: 6px 13px;
+  padding: 5px 10px;
   border-radius: var(--radius-pill);
   background: var(--surface-ceramic-dim);
   color: var(--text-muted);
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 600;
   transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 }

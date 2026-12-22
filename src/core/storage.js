@@ -11,6 +11,12 @@ const DEFAULT_STATE = {
   completedCircuitRooms: [],
   unlockedCircuitRoomCount: 1,
   circuitRoomStars: {},
+  completedMatterLabs: [],
+  unlockedMatterLabCount: 1,
+  matterLabStars: {},
+  completedBioDomes: [],
+  unlockedBioDomeCount: 1,
+  bioDomeStars: {},
   muted: false,
   showTouchControls: null, // null = auto-detect touch device
 };
@@ -29,6 +35,12 @@ export function loadProgress() {
       completedCircuitRooms: Array.isArray(parsed.completedCircuitRooms) ? parsed.completedCircuitRooms : [],
       circuitRoomStars:
         parsed.circuitRoomStars && typeof parsed.circuitRoomStars === 'object' ? parsed.circuitRoomStars : {},
+      completedMatterLabs: Array.isArray(parsed.completedMatterLabs) ? parsed.completedMatterLabs : [],
+      matterLabStars:
+        parsed.matterLabStars && typeof parsed.matterLabStars === 'object' ? parsed.matterLabStars : {},
+      completedBioDomes: Array.isArray(parsed.completedBioDomes) ? parsed.completedBioDomes : [],
+      bioDomeStars:
+        parsed.bioDomeStars && typeof parsed.bioDomeStars === 'object' ? parsed.bioDomeStars : {},
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -76,10 +88,38 @@ export function recordCircuitRoomCompleted(roomId, roomIndex, starsCollected) {
   return state;
 }
 
+export function recordMatterLabCompleted(labId, labIndex, starsCollected) {
+  const state = loadProgress();
+  if (!state.completedMatterLabs.includes(labId)) {
+    state.completedMatterLabs.push(labId);
+  }
+  state.unlockedMatterLabCount = Math.max(state.unlockedMatterLabCount, labIndex + 2);
+  const prevStars = state.matterLabStars[labId] || 0;
+  state.matterLabStars[labId] = Math.max(prevStars, starsCollected);
+  saveProgress(state);
+  return state;
+}
+
+export function recordBioDomeCompleted(domeId, domeIndex, starsCollected) {
+  const state = loadProgress();
+  if (!state.completedBioDomes.includes(domeId)) {
+    state.completedBioDomes.push(domeId);
+  }
+  state.unlockedBioDomeCount = Math.max(state.unlockedBioDomeCount, domeIndex + 2);
+  const prevStars = state.bioDomeStars[domeId] || 0;
+  state.bioDomeStars[domeId] = Math.max(prevStars, starsCollected);
+  saveProgress(state);
+  return state;
+}
+
 export function getTotalStars(state = loadProgress()) {
-  const p1 = Object.values(state.planetStars || {}).reduce((sum, n) => sum + Number(n || 0), 0);
-  const p2 = Object.values(state.circuitRoomStars || {}).reduce((sum, n) => sum + Number(n || 0), 0);
-  return p1 + p2;
+  const sum = (obj) => Object.values(obj || {}).reduce((acc, n) => acc + Number(n || 0), 0);
+  return (
+    sum(state.planetStars) +
+    sum(state.circuitRoomStars) +
+    sum(state.matterLabStars) +
+    sum(state.bioDomeStars)
+  );
 }
 
 export function setMuted(muted) {

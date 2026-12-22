@@ -526,8 +526,7 @@ export function mountHubView(container, { onOpenPortal }) {
       return;
     }
 
-    const p1Count = allBots.filter((b) => b.portalId === 'gravity-hopper').length;
-    const p2Count = allBots.filter((b) => b.portalId === 'spark-circuit').length;
+    const unlockedPortals = PORTALS.filter((p) => p.unlocked);
 
     root.innerHTML = `
       <div class="modal-backdrop" id="crew-backdrop" role="dialog" aria-modal="true" aria-labelledby="crew-modal-title">
@@ -548,12 +547,16 @@ export function mountHubView(container, { onOpenPortal }) {
             <button class="crew-filter-btn ${crewFilter === 'all' ? 'active' : ''}" data-crew-filter="all" type="button">
               All Bots (${allBots.length})
             </button>
-            <button class="crew-filter-btn ${crewFilter === 'gravity-hopper' ? 'active' : ''}" data-crew-filter="gravity-hopper" type="button">
-              🚀 Portal 1 (${p1Count})
-            </button>
-            <button class="crew-filter-btn ${crewFilter === 'spark-circuit' ? 'active' : ''}" data-crew-filter="spark-circuit" type="button">
-              ⚡ Portal 2 (${p2Count})
-            </button>
+            ${unlockedPortals
+              .map((p) => {
+                const count = allBots.filter((b) => b.portalId === p.id).length;
+                return `
+                  <button class="crew-filter-btn ${crewFilter === p.id ? 'active' : ''}" data-crew-filter="${p.id}" type="button">
+                    ${p.icon} Portal ${p.number} (${count})
+                  </button>
+                `;
+              })
+              .join('')}
           </div>
 
           <div class="crew-grid-scroll">

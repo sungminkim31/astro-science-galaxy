@@ -6,6 +6,10 @@ import { mountGravityHopper } from '../portals/gravity-hopper/index.js';
 import { PLANETS } from '../portals/gravity-hopper/planets.js';
 import { mountSparkCircuit } from '../portals/spark-circuit/index.js';
 import { getAllCircuitBots } from '../portals/spark-circuit/rooms.js';
+import { mountMatterLab } from '../portals/matter-lab/index.js';
+import { getAllMatterBots } from '../portals/matter-lab/labs.js';
+import { mountBioDomes } from '../portals/bio-domes/index.js';
+import { getAllBioBots } from '../portals/bio-domes/domes.js';
 
 export const PORTALS = [
   {
@@ -42,10 +46,10 @@ export const PORTALS = [
     icon: '🧪',
     emblemBg: 'linear-gradient(135deg, #2be3be 0%, #059669 100%)',
     description:
-      'Use a Freeze Ray and Heat Booster to turn water into ice bridges, floating pools, and steam updrafts!',
-    unlocked: false,
-    totalBots: 12,
-    mount: null,
+      'Use a Freeze Ray, Heat Booster, Molecule Vision, saltwater buoyancy, and safe fizzy Acid + Base reactions to rescue 12 Matter Bots!',
+    unlocked: true,
+    totalBots: getAllMatterBots().length,
+    mount: mountMatterLab,
   },
   {
     id: 'bio-domes',
@@ -55,10 +59,10 @@ export const PORTALS = [
     icon: '🦎',
     emblemBg: 'linear-gradient(135deg, #60d394 0%, #16a34a 100%)',
     description:
-      'Unlock Frog-Bot springs and Gecko-Bot wall climbs to fix food chains across Rainforest, Ocean, Desert, and Arctic domes.',
-    unlocked: false,
-    totalBots: 12,
-    mount: null,
+      'Equip 8 Animal Bot Suits (Frog, Gecko, Octo, Dolphin, Camel, Bat, Polar & Penguin) and rebuild living Food Chains across 5 Bio-Domes!',
+    unlocked: true,
+    totalBots: getAllBioBots().length,
+    mount: mountBioDomes,
   },
   {
     id: 'rocket-garage',
@@ -100,5 +104,5 @@ export function getAllCollectibleBots() {
       });
     }
   }
-  return [...bots, ...getAllCircuitBots()];
+  return [...bots, ...getAllCircuitBots(), ...getAllMatterBots(), ...getAllBioBots()];
 }

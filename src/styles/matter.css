@@ -1,0 +1,208 @@
+/* Portal 3: Astro's Matter Lab — Interactive Chemistry & States of Matter Chambers */
+.matter-stage-shell {
+  width: 100%;
+  min-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(175deg, #0b2d3f 0%, #104960 56%, #186b7d 100%);
+  overflow: hidden;
+}
+
+.matter-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 16px 14px;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.matter-chambers-grid {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+  flex: 1;
+  align-content: start;
+}
+
+.matter-chamber-card {
+  background: linear-gradient(180deg, #ffffff 0%, #eef7fb 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ceramic);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  transition: transform 0.18s var(--ease-bounce);
+}
+
+.matter-chamber-card.solved {
+  background: linear-gradient(180deg, #ffffff 0%, #e1fbf3 100%);
+}
+
+.chamber-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chamber-title-group h3 {
+  font-size: 1.08rem;
+  color: var(--text-ink);
+}
+
+.chamber-title-group p {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.chamber-state-pill {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--astro-blue-pale);
+  color: var(--astro-blue);
+  white-space: nowrap;
+}
+
+.chamber-state-pill.solid {
+  background: #dff2ff;
+  color: #0369a1;
+}
+
+.chamber-state-pill.liquid {
+  background: #d8f8f0;
+  color: #047857;
+}
+
+.chamber-state-pill.gas {
+  background: #fff1d6;
+  color: #b45309;
+}
+
+.chamber-state-pill.solved {
+  background: #d0faec;
+  color: #065f46;
+}
+
+.chamber-canvas-wrap {
+  width: 100%;
+  height: 190px;
+  border-radius: var(--radius-md);
+  background: #0d2740;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 6px 16px rgba(6, 22, 46, 0.32);
+}
+
+.chamber-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.chamber-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ray-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: transform 0.14s var(--ease-bounce), filter 0.14s ease;
+}
+
+.ray-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.ray-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.ray-btn-freeze {
+  background: linear-gradient(180deg, #5ee7ff 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #075985;
+}
+
+.ray-btn-heat {
+  background: linear-gradient(180deg, #ff9966 0%, #ea580c 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #9a3412;
+}
+
+.ray-btn-salt {
+  background: linear-gradient(180deg, #ffffff 0%, #dceaf7 100%);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-btn-white);
+}
+
+.ing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-ceramic-soft);
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-ceramic-sm);
+  transition: transform 0.14s var(--ease-bounce), background-color 0.14s ease;
+}
+
+.ing-chip:hover {
+  transform: translateY(-2px);
+  background: var(--astro-blue-pale);
+}
+
+.ing-chip.added {
+  background: linear-gradient(180deg, #ffd44d 0%, var(--astro-gold) 100%);
+  box-shadow: var(--shadow-btn-gold);
+}
+
+.matter-dock {
+  width: 100%;
+  max-width: 1040px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ceramic);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .matter-main {
+    padding: 8px 10px 12px;
+  }
+
+  .chamber-canvas-wrap {
+    height: 165px;
+  }
+}

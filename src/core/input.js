@@ -9,6 +9,7 @@ export class InputController {
       up: false,
       down: false,
       jump: false,
+      launch: false,
     };
     this.touch = {
       left: false,
@@ -17,9 +18,9 @@ export class InputController {
       down: false,
       jump: false,
     };
-    this.jumpJustPressed = false;
     this.resetJustPressed = false;
     this.prevJump = false;
+    this.paused = false;
 
     this._onKeyDown = this._handleKeyDown.bind(this);
     this._onKeyUp = this._handleKeyUp.bind(this);
@@ -39,10 +40,14 @@ export class InputController {
     this.clearAll();
   }
 
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    if (this.paused) this.clearAll();
+  }
+
   clearAll() {
     for (const k of Object.keys(this.keys)) this.keys[k] = false;
     for (const k of Object.keys(this.touch)) this.touch[k] = false;
-    this.jumpJustPressed = false;
     this.resetJustPressed = false;
     this.prevJump = false;
   }
@@ -67,16 +72,18 @@ export class InputController {
         return 'down';
       case 'Space':
         return 'jump';
+      case 'Enter':
+        return 'launch';
       default:
         return null;
     }
   }
 
   _handleKeyDown(e) {
-    // Do not hijack keys while focused inside a modal button/dialog except game movement
+    if (this.paused) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
-    if (e.code === 'KeyR') {
+    if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey) {
       this.resetJustPressed = true;
       return;
     }
@@ -104,15 +111,18 @@ export class InputController {
   }
 
   /**
-   * Call once per simulation frame to read edge-triggered jump & current held states.
+   * Call once per simulation frame to read edge-triggered jump/launch & current held states.
+   * When inCannon is true, Up/W adjusts power instead of triggering launch!
    */
-  sample(isZeroG = false) {
+  sample(isZeroG = false, inCannon = false) {
     const left = this.keys.left || this.touch.left;
     const right = this.keys.right || this.touch.right;
     const up = this.keys.up || this.touch.up;
     const down = this.keys.down || this.touch.down;
-    // In normal gravity, pressing Up/W also acts as Jump for intuitive 8-year-old controls
-    const jumpHeld = this.keys.jump || this.touch.jump || (!isZeroG && up);
+
+    const jumpHeld = inCannon
+      ? this.keys.jump || this.keys.launch || this.touch.jump
+      : this.keys.jump || this.touch.jump || (!isZeroG && up);
 
     const jumpPressed = jumpHeld && !this.prevJump;
     this.prevJump = jumpHeld;

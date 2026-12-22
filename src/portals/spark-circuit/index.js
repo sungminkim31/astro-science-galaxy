@@ -67,6 +67,8 @@ export function mountSparkCircuit(container, { onExitToHub }) {
             </div>
           </header>
 
+          <div id="room-map-notice"></div>
+
           <section class="planet-cards" aria-label="Circuit Rescue Labs">
             ${CIRCUIT_ROOMS.map((room) => {
               const unlocked = room.index < progress.unlockedCircuitRoomCount;
@@ -76,7 +78,12 @@ export function mountSparkCircuit(container, { onExitToHub }) {
               const bestStars = progress.circuitRoomStars[room.id] || 0;
 
               return `
-                <article class="planet-card ${unlocked ? 'unlocked' : 'locked'}">
+                <article
+                  class="planet-card ${unlocked ? 'unlocked' : 'locked'}"
+                  data-card-room-id="${room.id}"
+                  ${unlocked ? '' : 'tabindex="0" role="button"'}
+                  aria-label="${room.name}${unlocked ? '' : ' (Locked)'}"
+                >
                   <div class="planet-card-head">
                     <div class="planet-orb" style="background:${room.orbGradient};" aria-hidden="true">
                       ${room.icon}
@@ -122,6 +129,20 @@ export function mountSparkCircuit(container, { onExitToHub }) {
       </div>
     `;
 
+    const showMapNotice = (msg) => {
+      const slot = container.querySelector('#room-map-notice');
+      if (!slot) return;
+      slot.innerHTML = `
+        <div class="hub-notice-banner" role="status" aria-live="polite">
+          <span>${msg}</span>
+          <button id="btn-dismiss-rmap-notice" class="btn btn-white btn-sm" type="button">Got it</button>
+        </div>
+      `;
+      slot.querySelector('#btn-dismiss-rmap-notice')?.addEventListener('click', () => {
+        slot.innerHTML = '';
+      });
+    };
+
     container.querySelector('#btn-circuit-hub')?.addEventListener('click', () => {
       sound.playClick();
       onExitToHub();
@@ -130,6 +151,30 @@ export function mountSparkCircuit(container, { onExitToHub }) {
       sound.toggleMute();
       const btn = container.querySelector('#btn-circuit-map-mute');
       if (btn) btn.textContent = sound.isMuted() ? '🔇' : '🔊';
+    });
+    container.querySelectorAll('[data-card-room-id]').forEach((card) => {
+      const activate = () => {
+        const room = CIRCUIT_ROOMS.find((r) => r.id === card.dataset.cardRoomId);
+        if (!room) return;
+        const unlocked = room.index < progress.unlockedCircuitRoomCount;
+        if (unlocked) {
+          sound.playClick();
+          startRoom(room);
+        } else {
+          sound.playQuizHint();
+          showMapNotice(`🔒 Pass ${CIRCUIT_ROOMS[room.index - 1].name}'s Core Quiz first to unlock ${room.icon} ${room.name}!`);
+        }
+      };
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        activate();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate();
+        }
+      });
     });
     container.querySelectorAll('[data-room-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -337,6 +382,43 @@ export function mountSparkCircuit(container, { onExitToHub }) {
         roomState.lastEventText = res.circuitClosed
           ? 'Zap! Electricity is flowing through the closed circuit!'
           : 'Rotated wire! Keep connecting a full loop from + back to −.';
+      } else if (res.action === 'inspect_bot') {
+        if (res.bot.awake) {
+          sound.playStar();
+          showToast(res.bot.badge, `${res.bot.name} Is Awake!`, res.bot.fact);
+        } else {
+          sound.playClick();
+          showToast(
+            '😴',
+            `${res.bot.name} Is Asleep!`,
+            `Connect an unbroken glowing loop from Battery + through ${res.bot.name} back to − to wake it up!`
+          );
+        }
+        return;
+      } else if (res.action === 'inspect_locked') {
+        sound.playClick();
+        showToast(
+          '🔩',
+          'Bolted Deck Wire',
+          'This wire is bolted in place! Tap the raised white tiles with ↻ arrows, switches, sockets, or magnets instead.'
+        );
+        return;
+      } else if (res.action === 'inspect_battery') {
+        sound.playClick();
+        showToast(
+          '⚡',
+          res.tile.type === 'source' ? 'Battery + Output' : 'Battery − Return',
+          'Electricity flows out of + (Red) and must travel all the way around a closed loop back to − (Blue)!'
+        );
+        return;
+      } else if (res.action === 'inspect_magblock') {
+        sound.playClick();
+        showToast(
+          '🧲',
+          `Magnetized Iron Wire (${res.magBlock.blockPole} Pole)`,
+          'This sliding iron block moves with magnetic force! Tap the Red/Blue Bar Magnet to ATTRACT (pull) or REPEL (push) it!'
+        );
+        return;
       } else if (res.action === 'switch') {
         sound.playSpring();
         dockHighlight = null;
@@ -356,6 +438,7 @@ export function mountSparkCircuit(container, { onExitToHub }) {
           }
         } else {
           sound.playClick();
+          dockHighlight = null;
           roomState.lastEventText = 'Socket cleared! Pick a material below and tap the socket.';
         }
       } else if (res.action === 'magnet') {
@@ -403,62 +486,68 @@ export function mountSparkCircuit(container, { onExitToHub }) {
       return;
     }
 
+    let card = root.querySelector('#p2-quiz-card');
+    if (!card) {
+      root.innerHTML = `
+        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cquiz-title">
+          <div class="modal-card" id="p2-quiz-card"></div>
+        </div>
+      `;
+      card = root.querySelector('#p2-quiz-card');
+    }
+
     const { quiz } = activeRoom;
     const totalQ = quiz.questions.length;
 
     if (quizState.completed) {
       const nextRoom = CIRCUIT_ROOMS[activeRoom.index + 1] || null;
-      root.innerHTML = `
-        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cquiz-win-title">
-          <div class="modal-card">
-            <div class="quiz-header">
-              <div class="quiz-rocket-icon">⚡</div>
-              <div>
-                <h2 id="cquiz-win-title">${activeRoom.name} Powered Up!</h2>
-                <p style="color:var(--text-muted);font-weight:700;margin-top:4px;">
-                  Lab Core at 100%! Your rescued Spark Bots are safely in the Mothership Crew Deck!
-                </p>
-              </div>
-            </div>
-
-            <div class="quiz-fuel-bar">
-              <div class="quiz-fuel-fill" style="width:100%;"></div>
-            </div>
-
-            <div class="quiz-feedback success">
-              ${
-                nextRoom
-                  ? `🔓 Next Lab Unlocked: <strong>${nextRoom.icon} ${nextRoom.name}</strong> (${nextRoom.conceptTag})!`
-                  : `🏆 INCREDIBLE! You restored full power to the Mothership and completed Portal 2!`
-              }
-            </div>
-
-            <div class="quiz-footer-actions">
-              <button id="btn-cwin-map" class="btn btn-white btn-sm" type="button">Lab Map</button>
-              <button id="btn-cwin-replay" class="btn btn-white btn-sm" type="button">Replay</button>
-              ${
-                nextRoom
-                  ? `<button id="btn-cwin-next" class="btn btn-primary" type="button">Next Lab: ${nextRoom.name} →</button>`
-                  : `<button id="btn-cwin-hub" class="btn btn-gold" type="button">Return to Mothership Hub →</button>`
-              }
-            </div>
+      card.innerHTML = `
+        <div class="quiz-header">
+          <div class="quiz-rocket-icon">⚡</div>
+          <div>
+            <h2 id="cquiz-title">${activeRoom.name} Powered Up!</h2>
+            <p style="color:var(--text-muted);font-weight:700;margin-top:4px;">
+              Lab Core at 100%! Your rescued Spark Bots are safely in the Mothership Crew Deck!
+            </p>
           </div>
+        </div>
+
+        <div class="quiz-fuel-bar">
+          <div class="quiz-fuel-fill" style="width:100%;"></div>
+        </div>
+
+        <div class="quiz-feedback success">
+          ${
+            nextRoom
+              ? `🔓 Next Lab Unlocked: <strong>${nextRoom.icon} ${nextRoom.name}</strong> (${nextRoom.conceptTag})!`
+              : `🏆 INCREDIBLE! You restored full power to the Mothership and completed Portal 2!`
+          }
+        </div>
+
+        <div class="quiz-footer-actions">
+          <button id="btn-cwin-map" class="btn btn-white btn-sm" type="button">Lab Map</button>
+          <button id="btn-cwin-replay" class="btn btn-white btn-sm" type="button">Replay</button>
+          ${
+            nextRoom
+              ? `<button id="btn-cwin-next" class="btn btn-primary" type="button">Next Lab: ${nextRoom.name} →</button>`
+              : `<button id="btn-cwin-hub" class="btn btn-gold" type="button">Return to Mothership Hub →</button>`
+          }
         </div>
       `;
 
-      root.querySelector('#btn-cwin-map')?.addEventListener('click', () => {
+      card.querySelector('#btn-cwin-map')?.addEventListener('click', () => {
         sound.playClick();
         renderRoomMap();
       });
-      root.querySelector('#btn-cwin-replay')?.addEventListener('click', () => {
+      card.querySelector('#btn-cwin-replay')?.addEventListener('click', () => {
         sound.playClick();
         startRoom(activeRoom);
       });
-      root.querySelector('#btn-cwin-next')?.addEventListener('click', () => {
+      card.querySelector('#btn-cwin-next')?.addEventListener('click', () => {
         sound.playCannonLaunch();
         startRoom(nextRoom);
       });
-      root.querySelector('#btn-cwin-hub')?.addEventListener('click', () => {
+      card.querySelector('#btn-cwin-hub')?.addEventListener('click', () => {
         sound.playClick();
         onExitToHub();
       });
@@ -469,69 +558,65 @@ export function mountSparkCircuit(container, { onExitToHub }) {
     const chargePct = Math.round(((quizState.qIndex + (quizState.answeredCorrect ? 1 : 0)) / totalQ) * 100);
     const letters = ['A', 'B', 'C'];
 
-    root.innerHTML = `
-      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cquiz-title">
-        <div class="modal-card">
-          <div class="quiz-header">
-            <div class="quiz-rocket-icon">⚡</div>
-            <div>
-              <h2 id="cquiz-title">Power Core Science Quiz</h2>
-              <p style="color:var(--text-muted);font-weight:700;font-size:0.9rem;margin-top:3px;">
-                Question ${quizState.qIndex + 1} of ${totalQ} • Core Charge: ${chargePct}%
-              </p>
-            </div>
-          </div>
-
-          <div class="quiz-fuel-bar">
-            <div class="quiz-fuel-fill" style="width:${chargePct}%;"></div>
-          </div>
-
-          <p class="quiz-question">${q.prompt}</p>
-
-          <div class="quiz-options">
-            ${q.options
-              .map((opt, idx) => {
-                const isRight = quizState.answeredCorrect && idx === q.correctIndex;
-                const isWrong = quizState.wrongIndices.has(idx);
-                const cls = isRight ? 'correct' : isWrong ? 'wrong' : '';
-                return `
-                  <button
-                    id="cquiz-opt-${idx}"
-                    class="quiz-option-btn ${cls}"
-                    data-opt-idx="${idx}"
-                    type="button"
-                    ${quizState.answeredCorrect || isWrong ? 'disabled' : ''}
-                  >
-                    <span class="quiz-option-letter">${letters[idx]}</span>
-                    <span>${opt}</span>
-                  </button>
-                `;
-              })
-              .join('')}
-          </div>
-
-          ${
-            quizState.feedback
-              ? `<div class="quiz-feedback ${quizState.feedbackType}">${quizState.feedback}</div>`
-              : ''
-          }
-
-          <div class="quiz-footer-actions">
-            ${
-              quizState.answeredCorrect
-                ? `
-                  <button id="btn-cquiz-next" class="btn btn-mint" type="button">
-                    ${quizState.qIndex + 1 < totalQ ? 'Next Question →' : '⚡ Complete Lab!'}
-                  </button>
-                `
-                : ''
-            }
-          </div>
+    card.innerHTML = `
+      <div class="quiz-header">
+        <div class="quiz-rocket-icon">⚡</div>
+        <div>
+          <h2 id="cquiz-title">Power Core Science Quiz</h2>
+          <p style="color:var(--text-muted);font-weight:700;font-size:0.9rem;margin-top:3px;">
+            Question ${quizState.qIndex + 1} of ${totalQ} • Core Charge: ${chargePct}%
+          </p>
         </div>
+      </div>
+
+      <div class="quiz-fuel-bar">
+        <div class="quiz-fuel-fill" style="width:${chargePct}%;"></div>
+      </div>
+
+      <p class="quiz-question">${q.prompt}</p>
+
+      <div class="quiz-options">
+        ${q.options
+          .map((opt, idx) => {
+            const isRight = quizState.answeredCorrect && idx === q.correctIndex;
+            const isWrong = quizState.wrongIndices.has(idx);
+            const cls = isRight ? 'correct' : isWrong ? 'wrong' : '';
+            return `
+              <button
+                id="cquiz-opt-${idx}"
+                class="quiz-option-btn ${cls}"
+                data-opt-idx="${idx}"
+                type="button"
+                ${quizState.answeredCorrect || isWrong ? 'disabled' : ''}
+              >
+                <span class="quiz-option-letter">${letters[idx]}</span>
+                <span>${opt}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      ${
+        quizState.feedback
+          ? `<div class="quiz-feedback ${quizState.feedbackType}">${quizState.feedback}</div>`
+          : ''
+      }
+
+      <div class="quiz-footer-actions">
+        ${
+          quizState.answeredCorrect
+            ? `
+              <button id="btn-cquiz-next" class="btn btn-mint" type="button">
+                ${quizState.qIndex + 1 < totalQ ? 'Next Question →' : '⚡ Complete Lab!'}
+              </button>
+            `
+            : ''
+        }
       </div>
     `;
 
-    root.querySelectorAll('[data-opt-idx]').forEach((btn) => {
+    card.querySelectorAll('[data-opt-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const chosen = Number(btn.dataset.optIdx);
         if (chosen === q.correctIndex) {
@@ -549,7 +634,7 @@ export function mountSparkCircuit(container, { onExitToHub }) {
       });
     });
 
-    root.querySelector('#btn-cquiz-next')?.addEventListener('click', () => {
+    card.querySelector('#btn-cquiz-next')?.addEventListener('click', () => {
       sound.playClick();
       if (quizState.qIndex + 1 < totalQ) {
         quizState.qIndex += 1;
@@ -560,7 +645,6 @@ export function mountSparkCircuit(container, { onExitToHub }) {
         renderQuizModal();
       } else {
         sound.playCannonLaunch();
-        // Award 3 stars cleanly (always encouraging for an 8-year-old!)
         const stars = roomState.moves <= 14 ? 3 : 2;
         recordCircuitRoomCompleted(activeRoom.id, activeRoom.index, stars);
         quizState.completed = true;

@@ -162,12 +162,63 @@ export function mountHubView(container, { onOpenPortal }) {
   let rafId = null;
   let spinBoost = 0;
   let selectedBotId = null;
+  let crewFilter = 'all'; // 'all' | 'gravity-hopper' | 'spark-circuit'
+  let confirmResetPending = false;
   let crewModalOpen = false;
+  let hubNotice = null;
+  let hubNoticeTimer = null;
 
-  const progress = loadProgress();
   const allBots = getAllCollectibleBots();
-  const rescuedCount = progress.rescuedBots.length;
-  const totalStars = getTotalStars(progress);
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape' && crewModalOpen) {
+      sound.playClick();
+      closeCrewModal();
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+
+  function showHubNotice(text) {
+    hubNotice = text;
+    if (hubNoticeTimer) clearTimeout(hubNoticeTimer);
+    renderHubNotice();
+    hubNoticeTimer = setTimeout(() => {
+      hubNotice = null;
+      renderHubNotice();
+    }, 4500);
+  }
+
+  function renderHubNotice() {
+    const slot = container.querySelector('#hub-notice-root');
+    if (!slot) return;
+    if (!hubNotice) {
+      slot.innerHTML = '';
+      return;
+    }
+    slot.innerHTML = `
+      <div class="hub-notice-banner" role="status" aria-live="polite">
+        <span>${hubNotice}</span>
+        <button id="btn-dismiss-hub-notice" class="btn btn-white btn-sm" type="button" aria-label="Dismiss notice">Got it</button>
+      </div>
+    `;
+    slot.querySelector('#btn-dismiss-hub-notice')?.addEventListener('click', () => {
+      hubNotice = null;
+      renderHubNotice();
+    });
+  }
+
+  function openCrewModal() {
+    crewModalOpen = true;
+    confirmResetPending = false;
+    renderCrewModal(true);
+  }
+
+  function closeCrewModal() {
+    crewModalOpen = false;
+    confirmResetPending = false;
+    const root = container.querySelector('#crew-modal-root');
+    if (root) root.innerHTML = '';
+  }
 
   function render() {
     const currentProgress = loadProgress();
@@ -197,7 +248,9 @@ export function mountHubView(container, { onOpenPortal }) {
           </div>
 
           <div class="hub-actions">
-            <span class="stat-chip" title="Rescued Science Bots">🤖 ${currentRescued} / ${allBots.length} Bots</span>
+            <button id="btn-stat-bots" class="stat-chip" type="button" title="Open Mothership Crew Deck">
+              🤖 ${currentRescued} / ${allBots.length} Bots
+            </button>
             <span class="stat-chip" title="Collected Star Bolts">⭐ ${currentStars} Stars</span>
             <button id="btn-open-crew" class="btn btn-white btn-sm" type="button">Crew Deck</button>
             <button id="btn-hub-mute" class="btn btn-white btn-icon" type="button" aria-label="Toggle Sound" title="Toggle Sound">
@@ -222,10 +275,13 @@ export function mountHubView(container, { onOpenPortal }) {
               </button>
             </div>
           </div>
-          <div class="hub-mascot-stage" title="Tap Astro for a flip!">
+          <div class="hub-mascot-stage" id="hub-mascot-stage" role="button" tabindex="0" aria-label="Tap Astro for a flip">
             <canvas id="hub-mascot-canvas" class="hub-mascot-canvas"></canvas>
+            <span class="hub-mascot-hint">✨ Tap Astro!</span>
           </div>
         </section>
+
+        <div id="hub-notice-root"></div>
 
         <section aria-label="Science Portals">
           <div class="section-header">
@@ -239,7 +295,13 @@ export function mountHubView(container, { onOpenPortal }) {
                 (b) => b.portalId === portal.id && rescuedSet.has(b.id)
               ).length;
               return `
-                <article class="portal-card ${portal.unlocked ? 'unlocked' : 'locked'}">
+                <article
+                  class="portal-card ${portal.unlocked ? 'unlocked' : 'locked'}"
+                  data-card-portal-id="${portal.id}"
+                  data-card-unlocked="${portal.unlocked ? 'true' : 'false'}"
+                  ${portal.unlocked ? '' : 'tabindex="0" role="button"'}
+                  aria-label="Portal ${portal.number}: ${portal.title}${portal.unlocked ? '' : ' (Coming Soon)'}"
+                >
                   <div class="portal-card-top">
                     <div class="portal-emblem" style="background: ${portal.emblemBg};" aria-hidden="true">
                       ${portal.icon}
@@ -274,11 +336,181 @@ export function mountHubView(container, { onOpenPortal }) {
     `;
 
     bindEvents();
+    renderHubNotice();
     startMascotLoop();
-    if (crewModalOpen) renderCrewModal();
+    if (crewModalOpen) renderCrewModal(true);
   }
 
-  function renderCrewModal() {
+  function buildCrewBannerHtml(rescuedSet) {
+    const selectedBot = allBots.find((b) => b.id === selectedBotId) || null;
+    if (selectedBot) {
+      const portal = PORTALS.find((p) => p.id === selectedBot.portalId);
+      const portalLabel = portal ? `Portal ${portal.number}: ${portal.title}` : 'Science Portal';
+      const isRescued = rescuedSet.has(selectedBot.id);
+
+      if (isRescued) {
+        return `
+          <div class="crew-fact-banner" id="crew-fact-banner">
+            <div>
+              <strong>${selectedBot.badge} ${selectedBot.name} • ${selectedBot.planetName}</strong>
+              <p style="margin-top:4px;">${selectedBot.fact}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="crew-fact-banner hint-mode" id="crew-fact-banner">
+          <div style="flex:1;min-width:200px;">
+            <strong>🔒 Stranded Bot — ${selectedBot.planetName}</strong>
+            <p style="margin-top:4px;">
+              This bot is still waiting to be rescued in <strong>${portalLabel}</strong> (${selectedBot.planetName})!
+            </p>
+          </div>
+          ${
+            portal && portal.unlocked
+              ? `<button id="btn-crew-go-rescue" class="btn btn-gold btn-sm" data-go-portal="${portal.id}" type="button">Go Rescue →</button>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    return `
+      <div class="crew-fact-banner" id="crew-fact-banner">
+        <div>
+          <strong>${rescuedSet.size === 0 ? 'Tap Any Bot Card Below!' : `Rescued ${rescuedSet.size} of ${allBots.length} Science Bots!`}</strong>
+          <p style="margin-top:4px;">
+            ${
+              rescuedSet.size === 0
+                ? 'Tap any stranded card to see where to find it, or jump into Portal 1 or Portal 2 to rescue your first Science Bot!'
+                : 'Tap any rescued bot to read its science discovery, or tap a stranded bot to see where to rescue it!'
+            }
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
+  function updateCrewBannerAndSelection() {
+    const root = container.querySelector('#crew-modal-root');
+    if (!root) return;
+    const currentProgress = loadProgress();
+    const rescuedSet = new Set(currentProgress.rescuedBots);
+
+    const bannerSlot = root.querySelector('#crew-banner-slot');
+    if (bannerSlot) {
+      bannerSlot.innerHTML = buildCrewBannerHtml(rescuedSet);
+      bannerSlot.querySelector('#btn-crew-go-rescue')?.addEventListener('click', (e) => {
+        const portalId = e.currentTarget.dataset.goPortal;
+        sound.playClick();
+        closeCrewModal();
+        if (portalId) onOpenPortal(portalId);
+      });
+    }
+
+    root.querySelectorAll('.crew-bot-card').forEach((card) => {
+      const isSelected = card.dataset.botId === selectedBotId;
+      card.classList.toggle('selected', isSelected);
+      card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
+  }
+
+  function renderCrewGridOnly() {
+    const root = container.querySelector('#crew-modal-root');
+    if (!root) return;
+    const currentProgress = loadProgress();
+    const rescuedSet = new Set(currentProgress.rescuedBots);
+    const filteredBots =
+      crewFilter === 'all' ? allBots : allBots.filter((b) => b.portalId === crewFilter);
+
+    const gridEl = root.querySelector('#crew-grid');
+    if (!gridEl) return;
+
+    gridEl.innerHTML = filteredBots
+      .map((bot) => {
+        const rescued = rescuedSet.has(bot.id);
+        const isSelected = bot.id === selectedBotId;
+        return `
+          <button
+            type="button"
+            class="crew-bot-card ${rescued ? 'rescued' : 'missing'} ${isSelected ? 'selected' : ''}"
+            data-bot-id="${bot.id}"
+            aria-pressed="${isSelected ? 'true' : 'false'}"
+          >
+            <div class="crew-bot-avatar">${rescued ? bot.badge : '❓'}</div>
+            <div class="crew-bot-name">${rescued ? bot.name : 'Stranded Bot'}</div>
+            <div class="crew-bot-world">${bot.planetName}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    gridEl.querySelectorAll('.crew-bot-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const botId = btn.dataset.botId;
+        selectedBotId = botId;
+        const isRescued = rescuedSet.has(botId);
+        if (isRescued) {
+          sound.playStar();
+        } else {
+          sound.playClick();
+        }
+        updateCrewBannerAndSelection();
+      });
+    });
+
+    root.querySelectorAll('[data-crew-filter]').forEach((fBtn) => {
+      fBtn.classList.toggle('active', fBtn.dataset.crewFilter === crewFilter);
+    });
+  }
+
+  function renderCrewFooter() {
+    const footerSlot = container.querySelector('#crew-footer-slot');
+    if (!footerSlot) return;
+
+    if (confirmResetPending) {
+      footerSlot.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:800;font-size:0.86rem;color:#b42318;">Reset all saved bots &amp; unlocks?</span>
+          <button id="btn-confirm-reset" class="btn btn-gold btn-sm" type="button">Yes, Reset</button>
+          <button id="btn-cancel-reset" class="btn btn-white btn-sm" type="button">Cancel</button>
+        </div>
+        <button id="btn-done-crew" class="btn btn-primary btn-sm" type="button">Back to Hub</button>
+      `;
+    } else {
+      footerSlot.innerHTML = `
+        <button id="btn-reset-save" class="btn btn-white btn-sm" type="button">Reset Progress</button>
+        <button id="btn-done-crew" class="btn btn-primary btn-sm" type="button">Back to Hub</button>
+      `;
+    }
+
+    footerSlot.querySelector('#btn-reset-save')?.addEventListener('click', () => {
+      sound.playClick();
+      confirmResetPending = true;
+      renderCrewFooter();
+    });
+    footerSlot.querySelector('#btn-cancel-reset')?.addEventListener('click', () => {
+      sound.playClick();
+      confirmResetPending = false;
+      renderCrewFooter();
+    });
+    footerSlot.querySelector('#btn-confirm-reset')?.addEventListener('click', () => {
+      sound.playTeleport();
+      resetAllProgress();
+      selectedBotId = null;
+      confirmResetPending = false;
+      crewModalOpen = false;
+      render();
+      showHubNotice('✨ All saved progress has been reset for a fresh adventure!');
+    });
+    footerSlot.querySelector('#btn-done-crew')?.addEventListener('click', () => {
+      sound.playClick();
+      closeCrewModal();
+    });
+  }
+
+  function renderCrewModal(mountFresh = false) {
     const root = container.querySelector('#crew-modal-root');
     if (!root) return;
 
@@ -287,104 +519,72 @@ export function mountHubView(container, { onOpenPortal }) {
       return;
     }
 
-    const currentProgress = loadProgress();
-    const rescuedSet = new Set(currentProgress.rescuedBots);
-    const activeBot = allBots.find((b) => b.id === selectedBotId && rescuedSet.has(b.id)) || null;
+    if (!mountFresh && root.querySelector('#crew-backdrop')) {
+      renderCrewGridOnly();
+      updateCrewBannerAndSelection();
+      renderCrewFooter();
+      return;
+    }
+
+    const p1Count = allBots.filter((b) => b.portalId === 'gravity-hopper').length;
+    const p2Count = allBots.filter((b) => b.portalId === 'spark-circuit').length;
 
     root.innerHTML = `
       <div class="modal-backdrop" id="crew-backdrop" role="dialog" aria-modal="true" aria-labelledby="crew-modal-title">
-        <div class="modal-card">
+        <div class="modal-card crew-modal-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div>
               <h2 id="crew-modal-title">Mothership Crew Deck</h2>
-              <p style="color:var(--text-muted);font-weight:700;font-size:0.92rem;margin-top:4px;">
-                Tap any rescued Science Bot to read their discovery!
+              <p style="color:var(--text-muted);font-weight:700;font-size:0.9rem;margin-top:3px;">
+                Tap any Science Bot card to read its discovery or see where to rescue it!
               </p>
             </div>
             <button id="btn-close-crew" class="btn btn-white btn-icon" type="button" aria-label="Close Crew Deck">✕</button>
           </div>
 
-          ${
-            activeBot
-              ? `
-                <div class="crew-fact-banner">
-                  <strong>${activeBot.badge} ${activeBot.name} (${activeBot.planetName})</strong>
-                  <p style="margin-top:4px;">${activeBot.fact}</p>
-                </div>
-              `
-              : `
-                <div class="crew-fact-banner">
-                  <strong>${rescuedSet.size === 0 ? 'No Bots Rescued Yet!' : 'Tap a Rescued Bot Below!'}</strong>
-                  <p style="margin-top:4px;">
-                    ${
-                      rescuedSet.size === 0
-                        ? 'Jump into Portal 1: Astro Gravity Hopper to rescue your first stranded Science Bot!'
-                        : `You have rescued ${rescuedSet.size} of ${allBots.length} Gravity Galaxy bots so far.`
-                    }
-                  </p>
-                </div>
-              `
-          }
+          <div id="crew-banner-slot"></div>
 
-          <div class="crew-grid">
-            ${allBots
-              .map((bot) => {
-                const rescued = rescuedSet.has(bot.id);
-                return `
-                  <button
-                    type="button"
-                    class="crew-bot-card ${rescued ? 'rescued' : 'missing'}"
-                    data-bot-id="${bot.id}"
-                    ${rescued ? '' : 'disabled'}
-                  >
-                    <div class="crew-bot-avatar">${rescued ? bot.badge : '❓'}</div>
-                    <div class="crew-bot-name">${rescued ? bot.name : 'Stranded Bot'}</div>
-                    <div class="crew-bot-world">${bot.planetName}</div>
-                  </button>
-                `;
-              })
-              .join('')}
+          <div class="crew-filter-row" role="tablist" aria-label="Filter bots by portal">
+            <button class="crew-filter-btn ${crewFilter === 'all' ? 'active' : ''}" data-crew-filter="all" type="button">
+              All Bots (${allBots.length})
+            </button>
+            <button class="crew-filter-btn ${crewFilter === 'gravity-hopper' ? 'active' : ''}" data-crew-filter="gravity-hopper" type="button">
+              🚀 Portal 1 (${p1Count})
+            </button>
+            <button class="crew-filter-btn ${crewFilter === 'spark-circuit' ? 'active' : ''}" data-crew-filter="spark-circuit" type="button">
+              ⚡ Portal 2 (${p2Count})
+            </button>
           </div>
 
-          <div class="quiz-footer-actions" style="justify-content:space-between;">
-            <button id="btn-reset-save" class="btn btn-white btn-sm" type="button">Reset Progress</button>
-            <button id="btn-done-crew" class="btn btn-primary btn-sm" type="button">Back to Hub</button>
+          <div class="crew-grid-scroll">
+            <div class="crew-grid" id="crew-grid"></div>
           </div>
+
+          <div class="quiz-footer-actions" id="crew-footer-slot" style="justify-content:space-between;margin-top:12px;"></div>
         </div>
       </div>
     `;
 
     root.querySelector('#btn-close-crew')?.addEventListener('click', () => {
       sound.playClick();
-      crewModalOpen = false;
-      renderCrewModal();
-    });
-    root.querySelector('#btn-done-crew')?.addEventListener('click', () => {
-      sound.playClick();
-      crewModalOpen = false;
-      renderCrewModal();
+      closeCrewModal();
     });
     root.querySelector('#crew-backdrop')?.addEventListener('click', (e) => {
       if (e.target.id === 'crew-backdrop') {
-        crewModalOpen = false;
-        renderCrewModal();
+        closeCrewModal();
       }
     });
-    root.querySelectorAll('.crew-bot-card.rescued').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        sound.playStar();
-        selectedBotId = btn.dataset.botId;
-        renderCrewModal();
+    root.querySelectorAll('[data-crew-filter]').forEach((fBtn) => {
+      fBtn.addEventListener('click', () => {
+        sound.playClick();
+        crewFilter = fBtn.dataset.crewFilter;
+        renderCrewGridOnly();
       });
     });
-    root.querySelector('#btn-reset-save')?.addEventListener('click', () => {
-      if (window.confirm('Reset all rescued bots and unlocked planets to start fresh?')) {
-        resetAllProgress();
-        selectedBotId = null;
-        crewModalOpen = false;
-        render();
-      }
-    });
+
+    renderCrewGridOnly();
+    updateCrewBannerAndSelection();
+    renderCrewFooter();
   }
 
   function bindEvents() {
@@ -392,20 +592,51 @@ export function mountHubView(container, { onOpenPortal }) {
       sound.playClick();
       onOpenPortal('gravity-hopper');
     });
-    container.querySelector('#btn-open-crew')?.addEventListener('click', () => {
-      sound.playClick();
-      crewModalOpen = true;
-      renderCrewModal();
-    });
     container.querySelector('#btn-hero-portal2')?.addEventListener('click', () => {
       sound.playClick();
       onOpenPortal('spark-circuit');
+    });
+    container.querySelector('#btn-open-crew')?.addEventListener('click', () => {
+      sound.playClick();
+      openCrewModal();
+    });
+    container.querySelector('#btn-stat-bots')?.addEventListener('click', () => {
+      sound.playClick();
+      openCrewModal();
     });
     container.querySelector('#btn-hub-mute')?.addEventListener('click', () => {
       sound.toggleMute();
       const btn = container.querySelector('#btn-hub-mute');
       if (btn) btn.textContent = sound.isMuted() ? '🔇' : '🔊';
     });
+
+    // Make entire portal cards clickable (unlocked enters portal, locked gives friendly preview notice)
+    container.querySelectorAll('[data-card-portal-id]').forEach((card) => {
+      const activateCard = () => {
+        const portalId = card.dataset.cardPortalId;
+        const portal = PORTALS.find((p) => p.id === portalId);
+        if (!portal) return;
+        if (portal.unlocked) {
+          sound.playClick();
+          onOpenPortal(portal.id);
+        } else {
+          sound.playQuizHint();
+          showHubNotice(`🔧 Portal ${portal.number}: ${portal.title} (${portal.topic}) is under construction in the Mothership—coming soon!`);
+        }
+      };
+
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        activateCard();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateCard();
+        }
+      });
+    });
+
     container.querySelectorAll('[data-portal-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.playClick();
@@ -413,10 +644,17 @@ export function mountHubView(container, { onOpenPortal }) {
       });
     });
 
-    const mascotCanvas = container.querySelector('#hub-mascot-canvas');
-    mascotCanvas?.addEventListener('click', () => {
+    const mascotStage = container.querySelector('#hub-mascot-stage');
+    const flipMascot = () => {
       sound.playJump(0.3);
       spinBoost = 1;
+    };
+    mascotStage?.addEventListener('click', flipMascot);
+    mascotStage?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        flipMascot();
+      }
     });
   }
 
@@ -481,7 +719,7 @@ export function mountHubView(container, { onOpenPortal }) {
       ctx.restore();
 
       // Orbiting mini rescued bots indicator dots
-      const orbitCount = Math.min(rescuedCount, 6);
+      const orbitCount = Math.min(loadProgress().rescuedBots.length, 6);
       for (let i = 0; i < orbitCount; i++) {
         const angle = t * 1.1 + (i * Math.PI * 2) / orbitCount;
         const ox = w * 0.5 + Math.cos(angle) * 86;
@@ -525,6 +763,8 @@ export function mountHubView(container, { onOpenPortal }) {
   return {
     unmount() {
       if (rafId) cancelAnimationFrame(rafId);
+      if (hubNoticeTimer) clearTimeout(hubNoticeTimer);
+      window.removeEventListener('keydown', onKeyDown);
       container.innerHTML = '';
     },
   };

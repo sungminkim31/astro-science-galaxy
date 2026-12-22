@@ -298,7 +298,14 @@ export function spawnCircuitSparks(state, r, c, count, color) {
  */
 export function interactWithCell(state, r, c) {
   const tile = state.tiles.find((t) => t.r === r && t.c === c);
-  if (!tile) return { action: 'none' };
+
+  if (!tile) {
+    const mb = state.magBlocks.find((b) => b.currentR === r && b.currentC === c);
+    if (mb) {
+      return { action: 'inspect_magblock', magBlock: mb };
+    }
+    return { action: 'none' };
+  }
 
   if (tile.type === 'wire' && !tile.locked) {
     tile.rot = (tile.rot + 1) % 4;
@@ -306,6 +313,18 @@ export function interactWithCell(state, r, c) {
     spawnCircuitSparks(state, r, c, 6, '#38e8ff');
     const evalRes = evaluateCircuit(state);
     return { action: 'rotate', tile, ...evalRes };
+  }
+
+  if (tile.type === 'wire' && tile.locked) {
+    return { action: 'inspect_locked', tile };
+  }
+
+  if (tile.type === 'bot' && tile.bot) {
+    return { action: 'inspect_bot', bot: tile.bot, tile };
+  }
+
+  if (tile.type === 'source' || tile.type === 'sink') {
+    return { action: 'inspect_battery', tile };
   }
 
   if (tile.type === 'switch') {

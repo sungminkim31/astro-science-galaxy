@@ -78,6 +78,8 @@ export function mountGravityHopper(container, { onExitToHub }) {
             </div>
           </header>
 
+          <div id="planet-map-notice"></div>
+
           <section class="planet-cards" aria-label="Gravity Galaxy Worlds">
             ${PLANETS.map((planet) => {
               const unlocked = planet.index < progress.unlockedPlanetCount;
@@ -86,7 +88,12 @@ export function mountGravityHopper(container, { onExitToHub }) {
               const bestStars = progress.planetStars[planet.id] || 0;
 
               return `
-                <article class="planet-card ${unlocked ? 'unlocked' : 'locked'}">
+                <article
+                  class="planet-card ${unlocked ? 'unlocked' : 'locked'}"
+                  data-card-planet-id="${planet.id}"
+                  ${unlocked ? '' : 'tabindex="0" role="button"'}
+                  aria-label="${planet.name}${unlocked ? '' : ' (Locked)'}"
+                >
                   <div class="planet-card-head">
                     <div class="planet-orb" style="background:${planet.orbGradient};" aria-hidden="true">
                       ${planet.icon}
@@ -133,6 +140,20 @@ export function mountGravityHopper(container, { onExitToHub }) {
       </div>
     `;
 
+    const showMapNotice = (msg) => {
+      const slot = container.querySelector('#planet-map-notice');
+      if (!slot) return;
+      slot.innerHTML = `
+        <div class="hub-notice-banner" role="status" aria-live="polite">
+          <span>${msg}</span>
+          <button id="btn-dismiss-pmap-notice" class="btn btn-white btn-sm" type="button">Got it</button>
+        </div>
+      `;
+      slot.querySelector('#btn-dismiss-pmap-notice')?.addEventListener('click', () => {
+        slot.innerHTML = '';
+      });
+    };
+
     container.querySelector('#btn-back-hub')?.addEventListener('click', () => {
       sound.playClick();
       onExitToHub();
@@ -141,6 +162,30 @@ export function mountGravityHopper(container, { onExitToHub }) {
       sound.toggleMute();
       const btn = container.querySelector('#btn-map-mute');
       if (btn) btn.textContent = sound.isMuted() ? '🔇' : '🔊';
+    });
+    container.querySelectorAll('[data-card-planet-id]').forEach((card) => {
+      const activate = () => {
+        const planet = PLANETS.find((p) => p.id === card.dataset.cardPlanetId);
+        if (!planet) return;
+        const unlocked = planet.index < progress.unlockedPlanetCount;
+        if (unlocked) {
+          sound.playClick();
+          startPlanet(planet);
+        } else {
+          sound.playQuizHint();
+          showMapNotice(`🔒 Pass ${PLANETS[planet.index - 1].name}'s Rocket Quiz first to unlock ${planet.icon} ${planet.name}!`);
+        }
+      };
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        activate();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate();
+        }
+      });
     });
     container.querySelectorAll('[data-planet-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -186,7 +231,7 @@ export function mountGravityHopper(container, { onExitToHub }) {
           <div class="hud-group">
             <div id="hud-bots" class="hud-pill">🤖 0 / ${planet.bots.length}</div>
             <div id="hud-stars" class="hud-pill">⭐ 0</div>
-            <button id="btn-toggle-touch" class="btn btn-white btn-sm" type="button" title="Show or hide on-screen touch pad">
+            <button id="btn-toggle-touch" class="btn btn-white btn-sm" type="button" aria-pressed="${showTouch}" title="Show or hide on-screen touch pad">
               ${showTouch ? '📱 Pad: On' : '📱 Pad: Off'}
             </button>
             <button id="btn-stage-reset" class="btn btn-white btn-sm" type="button" title="Restart Planet (R)">↻ Reset</button>
@@ -258,28 +303,41 @@ export function mountGravityHopper(container, { onExitToHub }) {
     rafId = requestAnimationFrame(gameLoop);
   }
 
+  function syncTouchControlsVisibility() {
+    const pad = container.querySelector('#touch-controls');
+    if (!pad) return;
+    const hide = !shouldShowTouch() || Boolean(levelState && levelState.player.inCannon);
+    pad.classList.toggle('hidden', hide);
+  }
+
   function bindStageEvents() {
-    container.querySelector('#btn-stage-map')?.addEventListener('click', () => {
+    container.querySelector('#btn-stage-map')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       sound.playClick();
       renderPlanetMap();
     });
-    container.querySelector('#btn-stage-reset')?.addEventListener('click', () => {
+    container.querySelector('#btn-stage-reset')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       sound.playTeleport();
       startPlanet(activePlanet);
     });
-    container.querySelector('#btn-stage-mute')?.addEventListener('click', () => {
+    container.querySelector('#btn-stage-mute')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       sound.toggleMute();
       const btn = container.querySelector('#btn-stage-mute');
       if (btn) btn.textContent = sound.isMuted() ? '🔇' : '🔊';
     });
-    container.querySelector('#btn-toggle-touch')?.addEventListener('click', () => {
+    container.querySelector('#btn-toggle-touch')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       sound.playClick();
       const next = !shouldShowTouch();
       setTouchControlsPref(next);
-      const pad = container.querySelector('#touch-controls');
+      syncTouchControlsVisibility();
       const btn = container.querySelector('#btn-toggle-touch');
-      if (pad) pad.classList.toggle('hidden', !next);
-      if (btn) btn.textContent = next ? '📱 Pad: On' : '📱 Pad: Off';
+      if (btn) {
+        btn.textContent = next ? '📱 Pad: On' : '📱 Pad: Off';
+        btn.setAttribute('aria-pressed', String(next));
+      }
     });
 
     // Multi-touch safe pointer bindings for touch buttons
@@ -369,6 +427,8 @@ export function mountGravityHopper(container, { onExitToHub }) {
     const root = container.querySelector('#cannon-banner-root');
     if (!root || !levelState) return;
 
+    syncTouchControlsVisibility();
+
     const c = levelState.player.inCannon;
     if (!c) {
       if (root.innerHTML !== '') root.innerHTML = '';
@@ -401,34 +461,40 @@ export function mountGravityHopper(container, { onExitToHub }) {
       </div>
     `;
 
-    root.querySelector('#btn-ang-up')?.addEventListener('click', () => {
+    root.querySelector('#btn-ang-up')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       c.angle = Math.min(c.maxAngle, c.angle + 5);
       sound.playClick();
       updateCannonBanner();
     });
-    root.querySelector('#btn-ang-down')?.addEventListener('click', () => {
+    root.querySelector('#btn-ang-down')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       c.angle = Math.max(c.minAngle, c.angle - 5);
       sound.playClick();
       updateCannonBanner();
     });
-    root.querySelector('#btn-pow-up')?.addEventListener('click', () => {
+    root.querySelector('#btn-pow-up')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       c.speed = Math.min(c.maxSpeed, c.speed + (c.maxSpeed - c.minSpeed) * 0.12);
       sound.playClick();
       updateCannonBanner();
     });
-    root.querySelector('#btn-pow-down')?.addEventListener('click', () => {
+    root.querySelector('#btn-pow-down')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       c.speed = Math.max(c.minSpeed, c.speed - (c.maxSpeed - c.minSpeed) * 0.12);
       sound.playClick();
       updateCannonBanner();
     });
-    root.querySelector('#btn-cannon-fire')?.addEventListener('click', () => {
+    root.querySelector('#btn-cannon-fire')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       const ev = {};
       if (launchFromCannon(levelState, ev)) {
         sound.playCannonLaunch();
         updateCannonBanner();
       }
     });
-    root.querySelector('#btn-cannon-exit')?.addEventListener('click', () => {
+    root.querySelector('#btn-cannon-exit')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       sound.playClick();
       exitCannon(levelState);
       updateCannonBanner();
@@ -437,7 +503,7 @@ export function mountGravityHopper(container, { onExitToHub }) {
 
   /* ===================== SCIENCE QUIZ GATE MODAL ===================== */
   function openQuizGate() {
-    input.clearAll();
+    input.setPaused(true);
     quizState = {
       qIndex: 0,
       answeredCorrect: false,
@@ -454,8 +520,20 @@ export function mountGravityHopper(container, { onExitToHub }) {
     if (!root) return;
 
     if (!quizState || !activePlanet) {
+      input.setPaused(false);
       root.innerHTML = '';
       return;
+    }
+
+    // Reuse existing modal-backdrop and modal-card to avoid re-playing fadeIn/popUp on every click
+    let card = root.querySelector('#p1-quiz-card');
+    if (!card) {
+      root.innerHTML = `
+        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quiz-modal-title">
+          <div class="modal-card" id="p1-quiz-card"></div>
+        </div>
+      `;
+      card = root.querySelector('#p1-quiz-card');
     }
 
     const { quiz } = activePlanet;
@@ -463,58 +541,58 @@ export function mountGravityHopper(container, { onExitToHub }) {
 
     if (quizState.completed) {
       const nextPlanet = PLANETS[activePlanet.index + 1] || null;
-      root.innerHTML = `
-        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quiz-win-title">
-          <div class="modal-card">
-            <div class="quiz-header">
-              <div class="quiz-rocket-icon">🎉</div>
-              <div>
-                <h2 id="quiz-win-title">${activePlanet.name} Complete!</h2>
-                <p style="color:var(--text-muted);font-weight:700;margin-top:4px;">
-                  Rocket fueled to 100%! All 3 Science Bots are safely back on the Mothership!
-                </p>
-              </div>
-            </div>
-
-            <div class="quiz-fuel-bar">
-              <div class="quiz-fuel-fill" style="width:100%;"></div>
-            </div>
-
-            <div class="quiz-feedback success">
-              ${
-                nextPlanet
-                  ? `🚀 Next World Unlocked: <strong>${nextPlanet.icon} ${nextPlanet.name}</strong> (${nextPlanet.realGravityLabel})!`
-                  : `🏆 AMAZING! You mastered every gravity world in Portal 1: Astro Gravity Hopper!`
-              }
-            </div>
-
-            <div class="quiz-footer-actions">
-              <button id="btn-win-map" class="btn btn-white btn-sm" type="button">Planet Map</button>
-              <button id="btn-win-replay" class="btn btn-white btn-sm" type="button">Replay</button>
-              ${
-                nextPlanet
-                  ? `<button id="btn-win-next" class="btn btn-primary" type="button">Blast Off to ${nextPlanet.name} →</button>`
-                  : `<button id="btn-win-hub" class="btn btn-gold" type="button">Return to Mothership Hub →</button>`
-              }
-            </div>
+      card.innerHTML = `
+        <div class="quiz-header">
+          <div class="quiz-rocket-icon">🎉</div>
+          <div>
+            <h2 id="quiz-modal-title">${activePlanet.name} Complete!</h2>
+            <p style="color:var(--text-muted);font-weight:700;margin-top:4px;">
+              Rocket fueled to 100%! All 3 Science Bots are safely back on the Mothership!
+            </p>
           </div>
+        </div>
+
+        <div class="quiz-fuel-bar">
+          <div class="quiz-fuel-fill" style="width:100%;"></div>
+        </div>
+
+        <div class="quiz-feedback success">
+          ${
+            nextPlanet
+              ? `🚀 Next World Unlocked: <strong>${nextPlanet.icon} ${nextPlanet.name}</strong> (${nextPlanet.realGravityLabel})!`
+              : `🏆 AMAZING! You mastered every gravity world in Portal 1: Astro Gravity Hopper!`
+          }
+        </div>
+
+        <div class="quiz-footer-actions">
+          <button id="btn-win-map" class="btn btn-white btn-sm" type="button">Planet Map</button>
+          <button id="btn-win-replay" class="btn btn-white btn-sm" type="button">Replay</button>
+          ${
+            nextPlanet
+              ? `<button id="btn-win-next" class="btn btn-primary" type="button">Blast Off to ${nextPlanet.name} →</button>`
+              : `<button id="btn-win-hub" class="btn btn-gold" type="button">Return to Mothership Hub →</button>`
+          }
         </div>
       `;
 
-      root.querySelector('#btn-win-map')?.addEventListener('click', () => {
+      card.querySelector('#btn-win-map')?.addEventListener('click', () => {
         sound.playClick();
+        input.setPaused(false);
         renderPlanetMap();
       });
-      root.querySelector('#btn-win-replay')?.addEventListener('click', () => {
+      card.querySelector('#btn-win-replay')?.addEventListener('click', () => {
         sound.playClick();
+        input.setPaused(false);
         startPlanet(activePlanet);
       });
-      root.querySelector('#btn-win-next')?.addEventListener('click', () => {
+      card.querySelector('#btn-win-next')?.addEventListener('click', () => {
         sound.playCannonLaunch();
+        input.setPaused(false);
         startPlanet(nextPlanet);
       });
-      root.querySelector('#btn-win-hub')?.addEventListener('click', () => {
+      card.querySelector('#btn-win-hub')?.addEventListener('click', () => {
         sound.playClick();
+        input.setPaused(false);
         onExitToHub();
       });
       return;
@@ -524,69 +602,65 @@ export function mountGravityHopper(container, { onExitToHub }) {
     const fuelPct = Math.round(((quizState.qIndex + (quizState.answeredCorrect ? 1 : 0)) / totalQ) * 100);
     const letters = ['A', 'B', 'C'];
 
-    root.innerHTML = `
-      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quiz-modal-title">
-        <div class="modal-card">
-          <div class="quiz-header">
-            <div class="quiz-rocket-icon">🚀</div>
-            <div>
-              <h2 id="quiz-modal-title">Rocket Fuel Science Quiz</h2>
-              <p style="color:var(--text-muted);font-weight:700;font-size:0.9rem;margin-top:3px;">
-                Question ${quizState.qIndex + 1} of ${totalQ} • Fuel Gauge: ${fuelPct}%
-              </p>
-            </div>
-          </div>
-
-          <div class="quiz-fuel-bar">
-            <div class="quiz-fuel-fill" style="width:${fuelPct}%;"></div>
-          </div>
-
-          <p class="quiz-question">${q.prompt}</p>
-
-          <div class="quiz-options">
-            ${q.options
-              .map((opt, idx) => {
-                const isRight = quizState.answeredCorrect && idx === q.correctIndex;
-                const isWrong = quizState.wrongIndices.has(idx);
-                const cls = isRight ? 'correct' : isWrong ? 'wrong' : '';
-                return `
-                  <button
-                    id="quiz-opt-${idx}"
-                    class="quiz-option-btn ${cls}"
-                    data-opt-idx="${idx}"
-                    type="button"
-                    ${quizState.answeredCorrect || isWrong ? 'disabled' : ''}
-                  >
-                    <span class="quiz-option-letter">${letters[idx]}</span>
-                    <span>${opt}</span>
-                  </button>
-                `;
-              })
-              .join('')}
-          </div>
-
-          ${
-            quizState.feedback
-              ? `<div class="quiz-feedback ${quizState.feedbackType}">${quizState.feedback}</div>`
-              : ''
-          }
-
-          <div class="quiz-footer-actions">
-            ${
-              quizState.answeredCorrect
-                ? `
-                  <button id="btn-quiz-next" class="btn btn-mint" type="button">
-                    ${quizState.qIndex + 1 < totalQ ? 'Next Question →' : '🚀 Launch Rocket!'}
-                  </button>
-                `
-                : ''
-            }
-          </div>
+    card.innerHTML = `
+      <div class="quiz-header">
+        <div class="quiz-rocket-icon">🚀</div>
+        <div>
+          <h2 id="quiz-modal-title">Rocket Fuel Science Quiz</h2>
+          <p style="color:var(--text-muted);font-weight:700;font-size:0.9rem;margin-top:3px;">
+            Question ${quizState.qIndex + 1} of ${totalQ} • Fuel Gauge: ${fuelPct}%
+          </p>
         </div>
+      </div>
+
+      <div class="quiz-fuel-bar">
+        <div class="quiz-fuel-fill" style="width:${fuelPct}%;"></div>
+      </div>
+
+      <p class="quiz-question">${q.prompt}</p>
+
+      <div class="quiz-options">
+        ${q.options
+          .map((opt, idx) => {
+            const isRight = quizState.answeredCorrect && idx === q.correctIndex;
+            const isWrong = quizState.wrongIndices.has(idx);
+            const cls = isRight ? 'correct' : isWrong ? 'wrong' : '';
+            return `
+              <button
+                id="quiz-opt-${idx}"
+                class="quiz-option-btn ${cls}"
+                data-opt-idx="${idx}"
+                type="button"
+                ${quizState.answeredCorrect || isWrong ? 'disabled' : ''}
+              >
+                <span class="quiz-option-letter">${letters[idx]}</span>
+                <span>${opt}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      ${
+        quizState.feedback
+          ? `<div class="quiz-feedback ${quizState.feedbackType}">${quizState.feedback}</div>`
+          : ''
+      }
+
+      <div class="quiz-footer-actions">
+        ${
+          quizState.answeredCorrect
+            ? `
+              <button id="btn-quiz-next" class="btn btn-mint" type="button">
+                ${quizState.qIndex + 1 < totalQ ? 'Next Question →' : '🚀 Launch Rocket!'}
+              </button>
+            `
+            : ''
+        }
       </div>
     `;
 
-    root.querySelectorAll('[data-opt-idx]').forEach((btn) => {
+    card.querySelectorAll('[data-opt-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const chosen = Number(btn.dataset.optIdx);
         if (chosen === q.correctIndex) {
@@ -604,7 +678,7 @@ export function mountGravityHopper(container, { onExitToHub }) {
       });
     });
 
-    root.querySelector('#btn-quiz-next')?.addEventListener('click', () => {
+    card.querySelector('#btn-quiz-next')?.addEventListener('click', () => {
       sound.playClick();
       if (quizState.qIndex + 1 < totalQ) {
         quizState.qIndex += 1;
@@ -647,7 +721,7 @@ export function mountGravityHopper(container, { onExitToHub }) {
     const virtualViewW = viewW / scale;
 
     if (!quizState) {
-      const sampled = input.sample(activePlanet.isZeroG);
+      const sampled = input.sample(activePlanet.isZeroG, Boolean(levelState.player.inCannon));
       if (sampled.reset) {
         sound.playTeleport();
         startPlanet(activePlanet);

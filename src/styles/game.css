@@ -54,6 +54,7 @@
   flex-direction: column;
   gap: 12px;
   transition: transform 0.2s var(--ease-bounce);
+  cursor: pointer;
 }
 
 .planet-card.unlocked:hover {
@@ -61,7 +62,11 @@
 }
 
 .planet-card.locked {
-  opacity: 0.78;
+  opacity: 0.84;
+}
+
+.planet-card.locked:hover {
+  transform: translateY(-2px);
 }
 
 .planet-card-head {

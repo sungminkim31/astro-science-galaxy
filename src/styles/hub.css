@@ -69,6 +69,16 @@
   box-shadow: var(--shadow-ceramic-sm);
 }
 
+button.stat-chip {
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-bounce), background-color 0.14s ease;
+}
+
+button.stat-chip:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+}
+
 /* Hero Mothership Deck */
 .hub-hero {
   background: linear-gradient(135deg, #ffffff 0%, #edf6ff 60%, #dff0ff 100%);
@@ -111,12 +121,43 @@
   background: radial-gradient(circle at 50% 42%, #1d5ca8 0%, #0d2b57 100%);
   overflow: hidden;
   box-shadow: 0 10px 24px rgba(10, 36, 76, 0.28) inset;
+  cursor: pointer;
+}
+
+.hub-mascot-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  background: rgba(10, 25, 47, 0.72);
+  color: #dff4ff;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  pointer-events: none;
 }
 
 .hub-mascot-canvas {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* Inline feedback notice on Hub & Maps (e.g. clicking locked portals/planets) */
+.hub-notice-banner {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--text-ink);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-ceramic-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  animation: popUp 0.22s var(--ease-bounce);
 }
 
 /* Portal Grid */
@@ -126,6 +167,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .section-header h2 {
@@ -155,6 +197,7 @@
   gap: 14px;
   transition: transform 0.2s var(--ease-bounce), box-shadow 0.2s ease;
   position: relative;
+  cursor: pointer;
 }
 
 .portal-card.unlocked:hover {
@@ -163,6 +206,10 @@
 
 .portal-card.locked {
   background: linear-gradient(180deg, rgba(244, 249, 255, 0.9) 0%, rgba(226, 238, 252, 0.85) 100%);
+}
+
+.portal-card.locked:hover {
+  transform: translateY(-2px);
 }
 
 .portal-card-top {
@@ -241,76 +288,151 @@
   color: var(--text-muted);
 }
 
-/* Rescued Crew Deck Modal */
+/* Rescued Crew Deck Modal (Sticky Discovery Banner + Scrollable Bot Grid) */
+.crew-modal-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 650px;
+  overflow: hidden;
+  padding: 22px 24px;
+}
+
+.crew-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.crew-filter-btn {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-ceramic-dim);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.crew-filter-btn:hover {
+  background: var(--astro-blue-pale);
+  color: var(--astro-blue);
+}
+
+.crew-filter-btn.active {
+  background: var(--astro-blue);
+  color: #ffffff;
+}
+
+.crew-grid-scroll {
+  overflow-y: auto;
+  margin-top: 14px;
+  padding: 4px 4px 10px;
+  flex: 1;
+  min-height: 160px;
+}
+
 .crew-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 11px;
 }
 
 .crew-bot-card {
   background: #ffffff;
   border-radius: var(--radius-md);
-  padding: 14px 12px;
+  padding: 13px 10px;
   text-align: center;
   box-shadow: var(--shadow-ceramic-sm);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  transition: transform 0.16s var(--ease-bounce);
-}
-
-.crew-bot-card.rescued {
+  gap: 5px;
   cursor: pointer;
+  border: 2.5px solid transparent;
+  transition: transform 0.16s var(--ease-bounce), border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.crew-bot-card.rescued:hover {
+.crew-bot-card:hover {
   transform: translateY(-3px);
 }
 
 .crew-bot-card.missing {
-  opacity: 0.56;
   background: var(--surface-ceramic-soft);
+  color: var(--text-muted);
+}
+
+.crew-bot-card.missing:hover {
+  background: #ebf3fc;
+}
+
+.crew-bot-card.selected {
+  border-color: var(--astro-blue);
+  background: #edf7ff;
+  transform: translateY(-2px);
+}
+
+.crew-bot-card.missing.selected {
+  border-color: var(--astro-gold-deep);
+  background: #fff9e6;
 }
 
 .crew-bot-avatar {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   background: var(--astro-blue-pale);
+}
+
+.crew-bot-card.missing .crew-bot-avatar {
+  background: var(--surface-ceramic-dim);
 }
 
 .crew-bot-name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+  color: var(--text-ink);
 }
 
 .crew-bot-world {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   font-weight: 700;
 }
 
 .crew-fact-banner {
-  margin-top: 16px;
+  margin-top: 12px;
   background: var(--astro-blue-pale);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
+  padding: 13px 15px;
   color: var(--text-ink);
-  font-size: 0.94rem;
-  line-height: 1.48;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.crew-fact-banner.hint-mode {
+  background: #fff4d6;
 }
 
 .crew-fact-banner strong {
   color: var(--astro-blue);
   font-family: var(--font-display);
+}
+
+.crew-fact-banner.hint-mode strong {
+  color: #8a5600;
 }
 
 @media (max-width: 780px) {

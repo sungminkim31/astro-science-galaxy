@@ -17,6 +17,12 @@ const DEFAULT_STATE = {
   completedBioDomes: [],
   unlockedBioDomeCount: 1,
   bioDomeStars: {},
+  completedRocketMissions: [],
+  unlockedRocketMissionCount: 1,
+  rocketMissionStars: {},
+  completedMicroMissions: [],
+  unlockedMicroMissionCount: 1,
+  microMissionStars: {},
   muted: false,
   showTouchControls: null, // null = auto-detect touch device
 };
@@ -41,6 +47,12 @@ export function loadProgress() {
       completedBioDomes: Array.isArray(parsed.completedBioDomes) ? parsed.completedBioDomes : [],
       bioDomeStars:
         parsed.bioDomeStars && typeof parsed.bioDomeStars === 'object' ? parsed.bioDomeStars : {},
+      completedRocketMissions: Array.isArray(parsed.completedRocketMissions) ? parsed.completedRocketMissions : [],
+      rocketMissionStars:
+        parsed.rocketMissionStars && typeof parsed.rocketMissionStars === 'object' ? parsed.rocketMissionStars : {},
+      completedMicroMissions: Array.isArray(parsed.completedMicroMissions) ? parsed.completedMicroMissions : [],
+      microMissionStars:
+        parsed.microMissionStars && typeof parsed.microMissionStars === 'object' ? parsed.microMissionStars : {},
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -112,13 +124,39 @@ export function recordBioDomeCompleted(domeId, domeIndex, starsCollected) {
   return state;
 }
 
+export function recordRocketMissionCompleted(missionId, missionIndex, starsCollected) {
+  const state = loadProgress();
+  if (!state.completedRocketMissions.includes(missionId)) {
+    state.completedRocketMissions.push(missionId);
+  }
+  state.unlockedRocketMissionCount = Math.max(state.unlockedRocketMissionCount, missionIndex + 2);
+  const prevStars = state.rocketMissionStars[missionId] || 0;
+  state.rocketMissionStars[missionId] = Math.max(prevStars, starsCollected);
+  saveProgress(state);
+  return state;
+}
+
+export function recordMicroMissionCompleted(missionId, missionIndex, starsCollected) {
+  const state = loadProgress();
+  if (!state.completedMicroMissions.includes(missionId)) {
+    state.completedMicroMissions.push(missionId);
+  }
+  state.unlockedMicroMissionCount = Math.max(state.unlockedMicroMissionCount, missionIndex + 2);
+  const prevStars = state.microMissionStars[missionId] || 0;
+  state.microMissionStars[missionId] = Math.max(prevStars, starsCollected);
+  saveProgress(state);
+  return state;
+}
+
 export function getTotalStars(state = loadProgress()) {
   const sum = (obj) => Object.values(obj || {}).reduce((acc, n) => acc + Number(n || 0), 0);
   return (
     sum(state.planetStars) +
     sum(state.circuitRoomStars) +
     sum(state.matterLabStars) +
-    sum(state.bioDomeStars)
+    sum(state.bioDomeStars) +
+    sum(state.rocketMissionStars) +
+    sum(state.microMissionStars)
   );
 }
 

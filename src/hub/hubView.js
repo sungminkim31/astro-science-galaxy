@@ -286,7 +286,13 @@ export function mountHubView(container, { onOpenPortal }) {
         <section aria-label="Science Portals">
           <div class="section-header">
             <h2>Science Portals</h2>
-            <span>${activePortalCount} Active Portals • ${lockedPortalCount} More Portals Ready to Build</span>
+            <span>
+              ${
+                lockedPortalCount === 0
+                  ? `All ${activePortalCount} Science Portals Active • ${allBots.length} Collectible Science Bots!`
+                  : `${activePortalCount} Active Portals • ${lockedPortalCount} More Portals Ready to Build`
+              }
+            </span>
           </div>
 
           <div class="portal-grid">

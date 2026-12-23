@@ -44,9 +44,21 @@ Explore 5 living glass Bio-Domes with 8 Animal Bot Suits, Food Chain builders, a
 4. **Arctic Ice Tundra** — Polar-Bot blubber & Penguin-Bot belly-slide + Polar Food Chain
 5. **Master Gaia Sanctuary** — Multi-biome finale + 4-step Decomposer Ecosystem Cycle
 
-### Portals 5–6 *(Coming Soon)*
-- 🛠️ Rocket Garage & Launch Lab
-- 🔬 Micro-Bot Explorer
+### Portal 5: Rocket Garage & Launch Lab *(Unlocked)*
+Snap together nose cones, fins, boosters, and parachutes/satellites across 5 aerospace engineering missions with 12 Science Bots:
+1. **Cloud Hopper Test** — Aerodynamics & fin stability basics (`260 km`)
+2. **Parachute Splashdown** — Using air drag for safe landings (`300 km`)
+3. **Orbit Satellite Deploy** — Balancing thrust vs. payload weight (`520 km`)
+4. **Mars Storm Launch** — Storm-proof stability & Mega-Stage power (`760 km`)
+5. **Saturn Ring Expedition** — Ultimate deep-space probe engineering (`850 km`)
+
+### Portal 6: Micro-Bot Explorer *(Unlocked)*
+Steer Micro-Astro's Bot-Submarine inside 5 living microscopic worlds with 12 Science Bots:
+1. **Bloodstream Express** — Deliver Oxygen (`O₂`) from lungs to muscles
+2. **Germ Busters!** — Zap invading cartoon germs with White Blood Cell shields
+3. **Brain Spark Highway** — Carry nerve signals across neurons to light up the 5 Senses
+4. **Inside a Giant Leaf!** — Power photosynthesis (`☀️ + 💧 + 💨 → Chloroplast`)
+5. **Master Cell Command** — Mitochondria ATP energy, DNA code pairs & cell defense
 
 ## 🛠️ Local Development
 ```bash

@@ -10,6 +10,10 @@ import { mountMatterLab } from '../portals/matter-lab/index.js';
 import { getAllMatterBots } from '../portals/matter-lab/labs.js';
 import { mountBioDomes } from '../portals/bio-domes/index.js';
 import { getAllBioBots } from '../portals/bio-domes/domes.js';
+import { mountRocketGarage } from '../portals/rocket-garage/index.js';
+import { getAllRocketBots } from '../portals/rocket-garage/missions.js';
+import { mountMicroExplorer } from '../portals/micro-explorer/index.js';
+import { getAllMicroBots } from '../portals/micro-explorer/missions.js';
 
 export const PORTALS = [
   {
@@ -72,10 +76,10 @@ export const PORTALS = [
     icon: '🛠️',
     emblemBg: 'linear-gradient(135deg, #ff8566 0%, #e64a2e 100%)',
     description:
-      'Snap together nose cones, fins, and boosters to test aerodynamics and launch Astro all the way to Saturn.',
-    unlocked: false,
-    totalBots: 12,
-    mount: null,
+      'Snap together nose cones, fins, boosters, and parachutes/satellites—test thrust, drag & stability and blast all the way to Saturn’s Rings!',
+    unlocked: true,
+    totalBots: getAllRocketBots().length,
+    mount: mountRocketGarage,
   },
   {
     id: 'micro-explorer',
@@ -85,10 +89,10 @@ export const PORTALS = [
     icon: '🔬',
     emblemBg: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
     description:
-      'Shrink Astro into a tiny bot-submarine to deliver oxygen bubbles, zap cartoon germs, and power photosynthesis!',
-    unlocked: false,
-    totalBots: 12,
-    mount: null,
+      'Steer Astro’s Bot-Submarine inside bloodstreams, immune vessels, brain neurons, giant leaves, and living cells to rescue 12 Micro-Bots!',
+    unlocked: true,
+    totalBots: getAllMicroBots().length,
+    mount: mountMicroExplorer,
   },
 ];
 
@@ -104,5 +108,12 @@ export function getAllCollectibleBots() {
       });
     }
   }
-  return [...bots, ...getAllCircuitBots(), ...getAllMatterBots(), ...getAllBioBots()];
+  return [
+    ...bots,
+    ...getAllCircuitBots(),
+    ...getAllMatterBots(),
+    ...getAllBioBots(),
+    ...getAllRocketBots(),
+    ...getAllMicroBots(),
+  ];
 }
